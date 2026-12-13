@@ -1,0 +1,35 @@
+import { z } from 'zod';
+
+const portSchema = z
+  .string()
+  .regex(/^\d+$/, 'Expected a decimal TCP port')
+  .transform(Number)
+  .pipe(z.number().int().min(1).max(65535));
+
+const originSchema = z
+  .url({ protocol: /^https?$/ })
+  .refine(
+    (value) => URL.parse(value)?.origin === value,
+    'Expected an HTTP(S) origin without a path, query, or fragment',
+  );
+
+export const envSchema = z.object({
+  NODE_ENV: z
+    .enum(['development', 'test', 'production'])
+    .prefault('development'),
+
+  API_PORT: portSchema.prefault('4000'),
+
+  CORS_ORIGINS: z
+    .string()
+    .transform((value) =>
+      value
+        .split(',')
+        .map((origin) => origin.trim())
+        .filter(Boolean),
+    )
+    .pipe(z.array(originSchema))
+    .prefault(''),
+});
+
+export type AppEnv = z.output<typeof envSchema>;
