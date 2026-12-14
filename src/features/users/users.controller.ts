@@ -23,17 +23,19 @@ export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
   @Get()
-  findAll(): User[] {
+  findAll(): Promise<User[]> {
     return this.usersService.findAll();
   }
 
   @Get(':id')
-  findOne(@Param({ schema: userParamsSchema }) params: UserParams): User {
+  findOne(
+    @Param({ schema: userParamsSchema }) params: UserParams,
+  ): Promise<User> {
     return this.usersService.findOne(params.id);
   }
 
   @Post()
-  create(@Body({ schema: createUserSchema }) body: CreateUser): User {
+  create(@Body({ schema: createUserSchema }) body: CreateUser): Promise<User> {
     return this.usersService.create(body);
   }
 
@@ -41,13 +43,15 @@ export class UsersController {
   update(
     @Param({ schema: userParamsSchema }) params: UserParams,
     @Body({ schema: updateUserSchema }) body: UpdateUser,
-  ): User {
+  ): Promise<User> {
     return this.usersService.update(params.id, body);
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  remove(@Param({ schema: userParamsSchema }) params: UserParams): void {
-    this.usersService.remove(params.id);
+  remove(
+    @Param({ schema: userParamsSchema }) params: UserParams,
+  ): Promise<void> {
+    return this.usersService.remove(params.id);
   }
 }

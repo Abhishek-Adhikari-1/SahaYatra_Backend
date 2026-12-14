@@ -3,54 +3,62 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { mongo } from 'mongoose';
 import type { CreateUser, UpdateUser } from './dto/users.schema.js';
+import type { UserRecord } from './entity/users.mongo-schema.js';
+import { UsersRepository } from './entity/users.repository.js';
 
 export type User = Readonly<CreateUser & { id: number }>;
 
+function toUser({ id, name, email, gender }: UserRecord): User {
+  return { id, name, email, gender };
+}
+
+function rethrowWriteError(error: unknown): never {
+  if (error instanceof mongo.MongoServerError && error.code === 11000) {
+    const keyPattern: unknown = error.keyPattern;
+    if (keyPattern && typeof keyPattern === 'object' && 'email' in keyPattern) {
+      throw new ConflictException('A user with this email already exists');
+    }
+  }
+  throw error;
+}
+
 @Injectable()
 export class UsersService {
-  private readonly users = new Map<number, User>();
-  private nextId = 1;
+  constructor(private readonly users: UsersRepository) {}
 
-  findAll(): User[] {
-    return Array.from(this.users.values());
+  async findAll(): Promise<User[]> {
+    return (await this.users.findAll()).map(toUser);
   }
 
-  findOne(id: number): User {
-    const user = this.users.get(id);
+  async findOne(id: number): Promise<User> {
+    const user = await this.users.findOne(id);
     if (!user) throw new NotFoundException(`User with ID ${id} not found`);
-    return user;
+    return toUser(user);
   }
 
-  create(input: CreateUser): User {
-    this.checkEmailAvailability(input.email);
-
-    const user = { ...input, id: this.nextId };
-    this.users.set(user.id, user);
-    this.nextId += 1;
-    return user;
-  }
-
-  update(id: number, input: UpdateUser): User {
-    const current = this.findOne(id);
-    if (input.email !== undefined) this.checkEmailAvailability(input.email, id);
-
-    const updated = { ...current, ...input };
-    this.users.set(id, updated);
-    return updated;
-  }
-
-  remove(id: number): void {
-    if (!this.users.delete(id)) {
-      throw new NotFoundException(`User with ID ${id} not found`);
+  async create(input: CreateUser): Promise<User> {
+    try {
+      return toUser(await this.users.create(input));
+    } catch (error) {
+      rethrowWriteError(error);
     }
   }
 
-  private checkEmailAvailability(email: string, currentId?: number): void {
-    for (const user of this.users.values()) {
-      if (user.email === email && user.id !== currentId) {
-        throw new ConflictException('A user with this email already exists');
-      }
+  async update(id: number, input: UpdateUser): Promise<User> {
+    try {
+      const user = await this.users.update(id, input);
+      if (!user) throw new NotFoundException(`User with ID ${id} not found`);
+      return toUser(user);
+    } catch (error) {
+      rethrowWriteError(error);
+    }
+  }
+
+  async remove(id: number): Promise<void> {
+    if (!(await this.users.remove(id))) {
+      throw new NotFoundException(`User with ID ${id} not found`);
     }
   }
 }
