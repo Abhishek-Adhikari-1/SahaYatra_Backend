@@ -3,62 +3,62 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { mongo } from 'mongoose';
-import type { CreateUser, UpdateUser } from './dto/users.schema.js';
-import type { UserRecord } from './entity/users.mongo-schema.js';
-import { UsersRepository } from './entity/users.repository.js';
+import { hash } from 'argon2';
+import type { ClientSession } from 'mongoose';
+import type {
+  CreateUserDto,
+  CreateUserResponseDto,
+} from './dto/users.schema.js';
+import { UsersRepository } from './repository/users.repository.js';
+import type { NewUser } from './entities/users.entity.js';
+import { toCreateUserResponseDto } from './mappers/users.mapper.js';
+import { SCHOOL_SUPER_ADMIN_ROLE, type SchoolUserRole } from './user-roles.js';
 
-export type User = Readonly<CreateUser & { id: number }>;
-
-function toUser({ id, name, email, gender }: UserRecord): User {
-  return { id, name, email, gender };
-}
-
-function rethrowWriteError(error: unknown): never {
-  if (error instanceof mongo.MongoServerError && error.code === 11000) {
-    const keyPattern: unknown = error.keyPattern;
-    if (keyPattern && typeof keyPattern === 'object' && 'email' in keyPattern) {
-      throw new ConflictException('A user with this email already exists');
-    }
-  }
-  throw error;
-}
+const EMAIL_IN_USE = 'The user email is already in use';
 
 @Injectable()
 export class UsersService {
   constructor(private readonly users: UsersRepository) {}
 
-  async findAll(): Promise<User[]> {
-    return (await this.users.findAll()).map(toUser);
+  async create({
+    schoolId,
+    name,
+    email,
+    password,
+    role,
+  }: CreateUserDto): Promise<CreateUserResponseDto> {
+    const id = await this.users.findSchoolId(schoolId);
+    if (!id) throw new NotFoundException('School not found');
+
+    await this.ensureEmailAvailable(email);
+    const passwordHash = await hash(password);
+
+    return this.save({ schoolId: id, name, email, passwordHash }, role);
   }
 
-  async findOne(id: number): Promise<User> {
-    const user = await this.users.findOne(id);
-    if (!user) throw new NotFoundException(`User with ID ${id} not found`);
-    return toUser(user);
+  async createFirstAdmin(
+    input: Omit<NewUser, 'role'>,
+    session: ClientSession,
+  ) {
+    await this.ensureEmailAvailable(input.email, session);
+    return this.save(input, SCHOOL_SUPER_ADMIN_ROLE, session);
   }
 
-  async create(input: CreateUser): Promise<User> {
-    try {
-      return toUser(await this.users.create(input));
-    } catch (error) {
-      rethrowWriteError(error);
+  private async ensureEmailAvailable(email: string, session?: ClientSession) {
+    if (await this.users.emailInUse(email, session)) {
+      throw new ConflictException(EMAIL_IN_USE);
     }
   }
 
-  async update(id: number, input: UpdateUser): Promise<User> {
-    try {
-      const user = await this.users.update(id, input);
-      if (!user) throw new NotFoundException(`User with ID ${id} not found`);
-      return toUser(user);
-    } catch (error) {
-      rethrowWriteError(error);
-    }
-  }
+  private async save<Role extends SchoolUserRole>(
+    input: Omit<NewUser, 'role'>,
+    role: Role,
+    session?: ClientSession,
+  ) {
+    const user = await this.users.create({ ...input, role }, session);
 
-  async remove(id: number): Promise<void> {
-    if (!(await this.users.remove(id))) {
-      throw new NotFoundException(`User with ID ${id} not found`);
-    }
+    if (!user) throw new ConflictException(EMAIL_IN_USE);
+
+    return toCreateUserResponseDto(user, role);
   }
 }

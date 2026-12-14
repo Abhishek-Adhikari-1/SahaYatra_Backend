@@ -1,23 +1,22 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
+import { UsersRepository } from './repository/users.repository.js';
 import { UsersController } from './users.controller.js';
-import {
-  USER_ID_COUNTER_MODEL,
-  USER_MODEL,
-  userIdCounterSchema,
-  userMongoSchema,
-} from './entity/users.mongo-schema.js';
-import { UsersRepository } from './entity/users.repository.js';
+import { USER_MODEL, userSchema } from './entities/users.entity.js';
 import { UsersService } from './users.service.js';
 
 @Module({
   imports: [
     MongooseModule.forFeature([
-      { name: USER_MODEL, schema: userMongoSchema },
-      { name: USER_ID_COUNTER_MODEL, schema: userIdCounterSchema },
+      {
+        name: USER_MODEL,
+        schema: userSchema,
+        waitForModelInit: true,
+      },
     ]),
   ],
   controllers: [UsersController],
   providers: [UsersRepository, UsersService],
+  exports: [UsersService],
 })
 export class UsersModule {}
