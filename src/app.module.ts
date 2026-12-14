@@ -4,6 +4,7 @@ import { HealthModule } from './features/health/health.module.js';
 import { UsersModule } from './features/users/users.module.js';
 import { MongoModule } from './core/infrastructure/mongo/mongo.module.js';
 import { PlatformAdminsModule } from './features/platform_admins/platform_admins.module.js';
+import { SchoolsModule } from './features/schools/schools.module.js';
 
 @Module({
   imports: [
@@ -12,6 +13,7 @@ import { PlatformAdminsModule } from './features/platform_admins/platform_admins
     HealthModule,
     UsersModule,
     PlatformAdminsModule,
+    SchoolsModule,
   ],
 })
 export class AppModule {}

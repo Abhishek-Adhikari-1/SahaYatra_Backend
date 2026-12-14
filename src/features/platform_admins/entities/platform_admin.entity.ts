@@ -5,6 +5,7 @@ import type { Types } from 'mongoose';
 export class PlatformAdmin {
   declare _id: Types.ObjectId;
   declare createdAt: Date;
+  declare updatedAt: Date;
 
   @Prop({ type: String, required: true })
   name: string;

@@ -3,8 +3,7 @@ import { z } from 'zod';
 const portSchema = z
   .string()
   .regex(/^\d+$/, 'Expected a decimal TCP port')
-  .transform(Number)
-  .pipe(z.number().int().min(1).max(65535));
+  .pipe(z.coerce.number<string>().int().min(1).max(65535));
 
 const originSchema = z
   .url({ protocol: /^https?$/ })
