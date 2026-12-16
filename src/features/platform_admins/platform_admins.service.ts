@@ -2,10 +2,8 @@ import { ConflictException, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { hash } from 'argon2';
 import { mongo, type Model } from 'mongoose';
-import type {
-  CreatePlatformAdminDto,
-  CreatePlatformAdminResponseDto,
-} from './dto/platform_admins.schema.js';
+import type { CreatePlatformAdminDto } from './dto/create-platform-admin.dto.js';
+import type { CreatePlatformAdminResponseDto } from './dto/create-platform-admin-response.dto.js';
 import {
   PLATFORM_ADMIN_MODEL,
   type PlatformAdminRecord,

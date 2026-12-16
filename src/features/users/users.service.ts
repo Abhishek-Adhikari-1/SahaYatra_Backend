@@ -5,10 +5,8 @@ import {
 } from '@nestjs/common';
 import { hash } from 'argon2';
 import type { ClientSession } from 'mongoose';
-import type {
-  CreateUserDto,
-  CreateUserResponseDto,
-} from './dto/users.schema.js';
+import type { CreateUserDto } from './dto/create-user.dto.js';
+import type { CreateUserResponseDto } from './dto/create-user-response.dto.js';
 import { UsersRepository } from './repository/users.repository.js';
 import type { NewUser } from './entities/users.entity.js';
 import { toCreateUserResponseDto } from './mappers/users.mapper.js';
@@ -36,10 +34,7 @@ export class UsersService {
     return this.save({ schoolId: id, name, email, passwordHash }, role);
   }
 
-  async createFirstAdmin(
-    input: Omit<NewUser, 'role'>,
-    session: ClientSession,
-  ) {
+  async createFirstAdmin(input: Omit<NewUser, 'role'>, session: ClientSession) {
     await this.ensureEmailAvailable(input.email, session);
     return this.save(input, SCHOOL_SUPER_ADMIN_ROLE, session);
   }

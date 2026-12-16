@@ -1,10 +1,8 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import { hash } from 'argon2';
 import { UsersService } from '../users/users.service.js';
-import type {
-  CreateSchoolDto,
-  CreateSchoolResponseDto,
-} from './dto/schools.schema.js';
+import type { CreateSchoolDto } from './dto/create-school.dto.js';
+import type { CreateSchoolResponseDto } from './dto/create-school-response.dto.js';
 import { toCreateSchoolResponseDto } from './mappers/schools.mapper.js';
 import { SchoolsRepository } from './repository/schools.repository.js';
 

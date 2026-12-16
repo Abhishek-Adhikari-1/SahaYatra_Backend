@@ -1,7 +1,5 @@
-import {
-  StandardSchemaValidationPipe,
-  type INestApplication,
-} from '@nestjs/common';
+import type { INestApplication } from '@nestjs/common';
+import { StrictValidationPipe } from '../validation/strict-validation.pipe.js';
 import { ConfigService } from '@nestjs/config';
 import type { AppEnv } from './env.schema.js';
 import { TransformInterceptor } from '../interceptors/transform.interceptor.js';
@@ -11,7 +9,14 @@ export function configureHttpApp(app: INestApplication): void {
   const origins = config.get('CORS_ORIGINS', { infer: true });
 
   app.setGlobalPrefix('api/v1');
-  app.useGlobalPipes(new StandardSchemaValidationPipe()); // runs validation on all incoming requests before the controller handles them
+  app.useGlobalPipes(
+    new StrictValidationPipe({
+      transform: true,
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      forbidUnknownValues: true,
+    }),
+  );
   app.useGlobalInterceptors(new TransformInterceptor()); // transforms all responses to have a consistent shape after the controller handles them
 
   if (origins.length > 0) {

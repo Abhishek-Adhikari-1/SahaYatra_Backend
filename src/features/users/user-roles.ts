@@ -7,3 +7,5 @@ export const SCHOOL_USER_ROLES = [
 ] as const;
 
 export type SchoolUserRole = (typeof SCHOOL_USER_ROLES)[number];
+
+export type SchoolMemberRole = (typeof SCHOOL_MEMBER_ROLES)[number];

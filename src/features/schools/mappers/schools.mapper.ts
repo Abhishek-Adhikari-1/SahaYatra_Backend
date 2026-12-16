@@ -1,4 +1,4 @@
-import type { CreateSchoolResponseDto } from '../dto/schools.schema.js';
+import type { CreateSchoolResponseDto } from '../dto/create-school-response.dto.js';
 import type { School } from '../entities/schools.entity.js';
 
 export function toCreateSchoolResponseDto(

@@ -1,4 +1,4 @@
-import type { CreatePlatformAdminResponseDto } from '../dto/platform_admins.schema.js';
+import type { CreatePlatformAdminResponseDto } from '../dto/create-platform-admin-response.dto.js';
 import type { PlatformAdminRecord } from '../entities/platform_admin.entity.js';
 
 export function toCreatePlatformAdminResponseDto(

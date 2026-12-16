@@ -1,9 +1,6 @@
 import { Body, Controller, Post } from '@nestjs/common';
-import {
-  createPlatformAdminSchema,
-  type CreatePlatformAdminDto,
-  type CreatePlatformAdminResponseDto,
-} from './dto/platform_admins.schema.js';
+import { CreatePlatformAdminDto } from './dto/create-platform-admin.dto.js';
+import type { CreatePlatformAdminResponseDto } from './dto/create-platform-admin-response.dto.js';
 import { PlatformAdminsService } from './platform_admins.service.js';
 
 @Controller('platform-admins')
@@ -12,7 +9,7 @@ export class PlatformAdminsController {
 
   @Post()
   create(
-    @Body({ schema: createPlatformAdminSchema }) body: CreatePlatformAdminDto,
+    @Body() body: CreatePlatformAdminDto,
   ): Promise<CreatePlatformAdminResponseDto> {
     return this.platformAdmins.create(body);
   }

@@ -6,7 +6,7 @@ import {
   type Connection,
   type Model,
 } from 'mongoose';
-import type { CreateSchoolDto } from '../dto/schools.schema.js';
+import type { CreateSchoolDto } from '../dto/create-school.dto.js';
 import { SCHOOL_MODEL, type School } from '../entities/schools.entity.js';
 
 @Injectable()
