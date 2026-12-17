@@ -1,3 +1,4 @@
+import { Public } from '@nestjs/authentication';
 import {
   Body,
   Controller,
@@ -24,6 +25,7 @@ export class AuthController {
     private readonly cookies: SessionCookiesService,
   ) {}
 
+  @Public()
   @Post('admin/login')
   @HttpCode(HttpStatus.OK)
   @Header('Cache-Control', 'no-store')
@@ -39,6 +41,7 @@ export class AuthController {
     return issued.session;
   }
 
+  @Public()
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   @Header('Cache-Control', 'no-store')
@@ -62,6 +65,7 @@ export class AuthController {
     }
   }
 
+  @Public()
   @Post('logout')
   @HttpCode(HttpStatus.NO_CONTENT)
   async logout(

@@ -65,6 +65,20 @@ export class AuthService {
     );
   }
 
+  async getCurrentUser(token: string): Promise<LoginResponseDto['user']> {
+    const claims = await this.tokens.verifyAccessToken(token);
+    const account = await this.accounts.findByIdentity({
+      userId: claims.sub,
+      role: claims.role,
+      schoolId: 'schoolId' in claims ? claims.schoolId : undefined,
+    });
+    if (!isValidAccount(account)) {
+      throw new UnauthorizedException('Invalid or expired access token');
+    }
+
+    return toLoginUserDto(account);
+  }
+
   async refresh(token?: string): Promise<IssuedSession> {
     if (!token) throw new UnauthorizedException(INVALID_SESSION);
     const tokenHash = this.tokens.hashRefreshToken(token);
@@ -76,7 +90,7 @@ export class AuthService {
         return null;
       }
 
-      const account = await this.accounts.findForRefresh(claimed, session);
+      const account = await this.accounts.findByIdentity(claimed, session);
       if (!isValidAccount(account)) {
         await this.refreshTokens.revokeFamily(claimed.familyId, session);
         return null;
