@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import { AuthService } from '../auth.service.js';
 import type { LoginResponseDto } from '../dto/login-response.dto.js';
+import { SessionCookiesService } from '../services/session-cookies.service.js';
 
 declare module '@nestjs/authentication' {
   interface AuthenticationTypes {
@@ -18,39 +19,30 @@ declare module '@nestjs/authentication' {
 }
 
 @Injectable()
-export class BearerAuthProvider extends AuthenticationProvider {
+export class CookieAuthProvider extends AuthenticationProvider {
   constructor(
     private readonly auth: AuthService,
+    private readonly cookies: SessionCookiesService,
     registry: AuthenticationRegistry,
   ) {
     super();
     registry.registerProvider(this);
   }
 
-  challenge() {
-    return 'Bearer';
-  }
-
   async authenticate(context: ExecutionContext) {
-    const header = this.header(context, 'authorization');
-    if (!header) return null;
-
-    const match = /^Bearer +([^\s,]+)$/i.exec(header);
-    if (!match) throw this.invalidToken();
+    const token = this.cookies.readAccessToken(this.header(context, 'cookie'));
+    if (!token) return null;
 
     try {
-      const user = await this.auth.getCurrentUser(match[1]);
+      const user = await this.auth.getCurrentUser(token);
       return { user };
     } catch (error) {
-      if (error instanceof UnauthorizedException) throw this.invalidToken();
+      if (error instanceof UnauthorizedException) {
+        throw new AuthenticationError('Invalid or expired access token', {
+          code: 'invalid_token',
+        });
+      }
       throw error;
     }
-  }
-
-  private invalidToken() {
-    return new AuthenticationError('Invalid or expired access token', {
-      code: 'invalid_token',
-      challenge: 'Bearer error="invalid_token"',
-    });
   }
 }

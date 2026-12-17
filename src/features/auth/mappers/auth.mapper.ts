@@ -27,7 +27,6 @@ export function toLoginUserDto(
 
 export function toLoginResponseDto(
   user: LoginResponseDto['user'],
-  accessToken: string,
 ): LoginResponseDto {
-  return { accessToken, expiresIn: ACCESS_TOKEN_TTL_SECONDS, user };
+  return { expiresIn: ACCESS_TOKEN_TTL_SECONDS, user };
 }

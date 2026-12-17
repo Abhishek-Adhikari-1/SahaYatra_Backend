@@ -21,6 +21,7 @@ const INVALID_SESSION = 'Your session has expired, please log in again';
 
 export type IssuedSession = {
   session: LoginResponseDto;
+  accessToken: string;
   refreshToken: string;
   expiresAt: Date;
 };
@@ -145,7 +146,8 @@ export class AuthService {
     );
 
     return {
-      session: toLoginResponseDto(user, accessToken),
+      session: toLoginResponseDto(user),
+      accessToken,
       refreshToken,
       expiresAt,
     };

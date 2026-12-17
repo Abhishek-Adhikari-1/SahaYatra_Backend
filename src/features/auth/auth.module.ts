@@ -12,7 +12,7 @@ import {
 } from './auth.constants.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
-import { BearerAuthProvider } from './providers/bearer-auth.provider.js';
+import { CookieAuthProvider } from './providers/cookie-auth.provider.js';
 import { AuthRepository } from './repository/auth.repository.js';
 import {
   REFRESH_TOKEN_MODEL,
@@ -52,7 +52,7 @@ import { TokenService } from './services/token.service.js';
     SessionCookiesService,
     TokenService,
     AuthService,
-    BearerAuthProvider,
+    CookieAuthProvider,
   ],
   exports: [TokenService],
 })
