@@ -1,7 +1,13 @@
-import { Public } from '@nestjs/authentication';
+import {
+  CurrentUser,
+  Public,
+  type AuthenticatedUser,
+} from '@nestjs/authentication';
+import { Can } from '@nestjs/authorization';
 import {
   Body,
   Controller,
+  Get,
   Header,
   Headers,
   HttpCode,
@@ -24,6 +30,13 @@ export class AuthController {
     private readonly auth: AuthService,
     private readonly cookies: SessionCookiesService,
   ) {}
+
+  @Get('me')
+  @Can.Anyone()
+  @Header('Cache-Control', 'no-store')
+  me(@CurrentUser() user: AuthenticatedUser): LoginResponseDto['user'] {
+    return user;
+  }
 
   @Public()
   @Post('admin/login')
