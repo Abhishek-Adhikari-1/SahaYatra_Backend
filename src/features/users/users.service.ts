@@ -1,5 +1,6 @@
 import { AuthorizationService } from '@nestjs/authorization';
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -8,11 +9,16 @@ import { hash } from 'argon2';
 import type { ClientSession } from 'mongoose';
 import type { CreateUserDto } from './dto/create-user.dto.js';
 import type { CreateUserResponseDto } from './dto/create-user-response.dto.js';
+import type { UpdateUserDto } from './dto/update-user.dto.js';
+import type { UserProfileResponseDto } from './dto/user-profile-response.dto.js';
 import type { SchoolActor } from '../../core/authorization/permissions.js';
-import { UsersPolicy } from './policies/users.policy.js';
+import { userFields, UsersPolicy } from './policies/users.policy.js';
 import { UsersRepository } from './repository/users.repository.js';
 import type { NewUser } from './entities/users.entity.js';
-import { toCreateUserResponseDto } from './mappers/users.mapper.js';
+import {
+  toCreateUserResponseDto,
+  toUserProfileResponseDto,
+} from './mappers/users.mapper.js';
 import { SCHOOL_SUPER_ADMIN_ROLE, type SchoolUserRole } from './user-roles.js';
 
 const EMAIL_IN_USE = 'The user email is already in use';
@@ -32,14 +38,56 @@ export class UsersService {
       schoolId: input.schoolId,
       role: input.role,
     });
-    const { name, email, password, role } = input;
+    const { name, email, phone, password, role } = input;
     const id = await this.users.findSchoolId(actor.schoolId);
     if (!id) throw new NotFoundException('School not found');
 
     await this.ensureEmailAvailable(email);
     const passwordHash = await hash(password);
 
-    return this.save({ schoolId: id, name, email, passwordHash }, role);
+    return this.save({ schoolId: id, name, email, phone, passwordHash }, role);
+  }
+
+  async findOne(
+    actor: SchoolActor,
+    id: string,
+  ): Promise<UserProfileResponseDto> {
+    const user = await this.findInSchool(actor.schoolId, id);
+    return toUserProfileResponseDto(actor, user);
+  }
+
+  async update(
+    actor: SchoolActor,
+    id: string,
+    patch: UpdateUserDto,
+  ): Promise<UserProfileResponseDto> {
+    if (Object.values(patch).every((value) => value === undefined)) {
+      throw new BadRequestException('Provide at least one field to update');
+    }
+
+    const current = await this.findInSchool(actor.schoolId, id);
+    userFields.assertWritable(actor, current._id.toHexString(), patch);
+
+    if (patch.role !== undefined && current.role === SCHOOL_SUPER_ADMIN_ROLE) {
+      throw new ConflictException(
+        'The school super admin role cannot be changed',
+      );
+    }
+    if (patch.email !== undefined && patch.email !== current.email) {
+      await this.ensureEmailAvailable(patch.email);
+    }
+
+    const user = await this.users.update(actor.schoolId, id, patch);
+    if (user === 'email-in-use') throw new ConflictException(EMAIL_IN_USE);
+    if (!user) throw new NotFoundException('User not found');
+
+    return toUserProfileResponseDto(actor, user);
+  }
+
+  private async findInSchool(schoolId: string, id: string) {
+    const user = await this.users.findById(schoolId, id);
+    if (!user) throw new NotFoundException('User not found');
+    return user;
   }
 
   async createFirstAdmin(input: Omit<NewUser, 'role'>, session: ClientSession) {
@@ -60,7 +108,7 @@ export class UsersService {
   ) {
     const user = await this.users.create({ ...input, role }, session);
 
-    if (!user) throw new ConflictException(EMAIL_IN_USE);
+    if (user === 'email-in-use') throw new ConflictException(EMAIL_IN_USE);
 
     return toCreateUserResponseDto(user, role);
   }

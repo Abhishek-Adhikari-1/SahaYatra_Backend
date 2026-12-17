@@ -58,6 +58,15 @@ export function EmailField() {
   );
 }
 
+export function PhoneField() {
+  return applyDecorators(
+    TransformString((value) => value.trim()),
+    Matches(/^\+[1-9]\d{7,14}$/, {
+      message: 'Use E.164 phone format, e.g. +9779812345678',
+    }),
+  );
+}
+
 export function PasswordField(min: number) {
   return applyDecorators(
     IsString(),

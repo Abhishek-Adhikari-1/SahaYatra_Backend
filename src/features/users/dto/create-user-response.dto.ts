@@ -7,6 +7,7 @@ export class CreateUserResponseDto<
   schoolId: string;
   name: string;
   email: string;
+  phone?: string;
   role: Role;
   createdAt: string;
   updatedAt: string;

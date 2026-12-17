@@ -8,11 +8,21 @@ import {
   type Model,
 } from 'mongoose';
 import { SCHOOL_COLLECTION } from '../../schools/schools.constants.js';
+import type { UpdateUserDto } from '../dto/update-user.dto.js';
 import {
   USER_MODEL,
   type NewUser,
   type User,
 } from '../entities/users.entity.js';
+
+function handleDuplicateEmail(error: unknown): 'email-in-use' {
+  if (error instanceof mongo.MongoServerError && error.code === 11000) {
+    const keys: unknown = error.keyPattern;
+    if (keys && typeof keys === 'object' && 'email' in keys)
+      return 'email-in-use';
+  }
+  throw error;
+}
 
 @Injectable()
 export class UsersRepository {
@@ -48,17 +58,30 @@ export class UsersRepository {
     return account !== null;
   }
 
-  async create(input: NewUser, session?: ClientSession): Promise<User | null> {
-    try {
-      return await new this.users(input).save({ session });
-    } catch (error) {
-      if (error instanceof mongo.MongoServerError && error.code === 11000) {
-        const keys: unknown = error.keyPattern;
+  create(
+    input: NewUser,
+    session?: ClientSession,
+  ): Promise<User | 'email-in-use'> {
+    return new this.users(input).save({ session }).catch(handleDuplicateEmail);
+  }
 
-        if (keys && typeof keys === 'object' && 'email' in keys) return null;
-      }
+  findById(schoolId: string, id: string): Promise<User | null> {
+    return this.users.findOne({ schoolId, _id: id }).lean().exec();
+  }
 
-      throw error;
-    }
+  update(
+    schoolId: string,
+    id: string,
+    patch: UpdateUserDto,
+  ): Promise<User | null | 'email-in-use'> {
+    return this.users
+      .findOneAndUpdate(
+        { schoolId, _id: id },
+        { $set: patch },
+        { returnDocument: 'after', runValidators: true },
+      )
+      .lean()
+      .exec()
+      .catch(handleDuplicateEmail);
   }
 }

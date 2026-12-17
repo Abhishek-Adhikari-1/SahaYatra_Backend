@@ -30,6 +30,9 @@ export class User {
   })
   email: string;
 
+  @Prop({ type: String, trim: true })
+  phone?: string;
+
   @Prop({ type: String, enum: SCHOOL_USER_ROLES, required: true })
   role: SchoolUserRole;
 

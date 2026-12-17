@@ -4,13 +4,13 @@ import {
   IsIn,
   IsObject,
   IsString,
-  Matches,
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
 import {
   CodePointLength,
   NameField,
+  PhoneField,
   TransformString,
 } from '../../../core/validation/fields.js';
 import { SchoolUserCredentialsDto } from '../../users/dto/school-user-credentials.dto.js';
@@ -32,10 +32,7 @@ export class CreateSchoolDto {
   address = '';
 
   @ValidateIf((_, value: unknown) => value !== undefined)
-  @TransformString((value) => value.trim())
-  @Matches(/^\+[1-9]\d{7,14}$/, {
-    message: 'Use E.164 phone format, e.g. +9779812345678',
-  })
+  @PhoneField()
   phone?: string;
 
   @Equals(SCHOOL_TIMEZONE)
