@@ -4,6 +4,7 @@ import { UsersRepository } from './repository/users.repository.js';
 import { UsersController } from './users.controller.js';
 import { USER_MODEL, userSchema } from './entities/users.entity.js';
 import { UsersService } from './users.service.js';
+import { UsersPolicy } from './policies/users.policy.js';
 
 @Module({
   imports: [
@@ -16,7 +17,7 @@ import { UsersService } from './users.service.js';
     ]),
   ],
   controllers: [UsersController],
-  providers: [UsersRepository, UsersService],
+  providers: [UsersPolicy, UsersRepository, UsersService],
   exports: [UsersService, MongooseModule],
 })
 export class UsersModule {}

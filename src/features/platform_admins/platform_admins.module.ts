@@ -6,6 +6,7 @@ import {
 } from './entities/platform_admin.entity.js';
 import { PlatformAdminsController } from './platform_admins.controller.js';
 import { PlatformAdminsService } from './platform_admins.service.js';
+import { PlatformAdminsPolicy } from './policies/platform_admins.policy.js';
 
 @Module({
   imports: [
@@ -18,7 +19,7 @@ import { PlatformAdminsService } from './platform_admins.service.js';
     ]),
   ],
   controllers: [PlatformAdminsController],
-  providers: [PlatformAdminsService],
+  providers: [PlatformAdminsPolicy, PlatformAdminsService],
   exports: [MongooseModule],
 })
 export class PlatformAdminsModule {}

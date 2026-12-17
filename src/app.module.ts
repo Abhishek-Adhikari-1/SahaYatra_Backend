@@ -1,4 +1,5 @@
 import { AuthenticationModule } from '@nestjs/authentication';
+import { AuthorizationModule } from '@nestjs/authorization';
 import { Module } from '@nestjs/common';
 import { AppConfigModule } from './core/config/app-config.module.js';
 import { HealthModule } from './features/health/health.module.js';
@@ -12,6 +13,7 @@ import { AuthModule } from './features/auth/auth.module.js';
   imports: [
     AppConfigModule,
     AuthenticationModule.forRoot({}),
+    AuthorizationModule.forRoot(),
     MongoModule,
     HealthModule,
     UsersModule,
