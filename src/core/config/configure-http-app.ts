@@ -20,6 +20,6 @@ export function configureHttpApp(app: INestApplication): void {
   app.useGlobalInterceptors(new TransformInterceptor()); // transforms all responses to have a consistent shape after the controller handles them
 
   if (origins.length > 0) {
-    app.enableCors({ origin: origins });
+    app.enableCors({ origin: origins, credentials: true });
   }
 }

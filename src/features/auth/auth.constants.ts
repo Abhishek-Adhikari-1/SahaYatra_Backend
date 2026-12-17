@@ -1,2 +1,9 @@
+export const ACCESS_TOKEN_ALGORITHM = 'HS256';
 export const ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
 export const PLATFORM_ADMIN_ROLE = 'platform_admin';
+
+export const SCHOOL_SESSION_TTL_SECONDS = 7 * 24 * 60 * 60;
+export const PLATFORM_SESSION_TTL_SECONDS = 24 * 60 * 60;
+export const REFRESH_COOKIE = 'sy_refresh';
+export const SESSION_COOKIE = 'sy_session';
+export const REFRESH_COOKIE_PATH = '/api/v1/auth';

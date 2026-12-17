@@ -1,13 +1,38 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable, UnauthorizedException } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
 import { hash, verify } from 'argon2';
+import type { ClientSession } from 'mongoose';
 import { SCHOOL_USER_ROLES } from '../users/user-roles.js';
-import { ACCESS_TOKEN_TTL_SECONDS } from './auth.constants.js';
+import {
+  PLATFORM_SESSION_TTL_SECONDS,
+  SCHOOL_SESSION_TTL_SECONDS,
+} from './auth.constants.js';
 import type { LoginDto } from './dto/login.dto.js';
 import type { LoginResponseDto } from './dto/login-response.dto.js';
-import { toLoginUserDto } from './mappers/auth.mapper.js';
-import { AuthRepository } from './repository/auth.repository.js';
+import { toLoginResponseDto, toLoginUserDto } from './mappers/auth.mapper.js';
+import {
+  AuthRepository,
+  type LoginAccount,
+} from './repository/auth.repository.js';
+import { RefreshTokensRepository } from './repository/refresh-tokens.repository.js';
+import { TokenService } from './services/token.service.js';
+
+const INVALID_SESSION = 'Your session has expired, please log in again';
+
+export type IssuedSession = {
+  session: LoginResponseDto;
+  refreshToken: string;
+  expiresAt: Date;
+};
+
+function isValidAccount(account: LoginAccount | null): account is LoginAccount {
+  return (
+    account !== null &&
+    (account.kind === 'platform' ||
+      (!!account.record.schoolId &&
+        SCHOOL_USER_ROLES.includes(account.record.role)))
+  );
+}
 
 @Injectable()
 export class AuthService {
@@ -15,35 +40,100 @@ export class AuthService {
 
   constructor(
     private readonly accounts: AuthRepository,
-    private readonly jwt: JwtService,
+    private readonly refreshTokens: RefreshTokensRepository,
+    private readonly tokens: TokenService,
   ) {}
 
-  async login({ email, password }: LoginDto): Promise<LoginResponseDto> {
+  async login({ email, password }: LoginDto): Promise<IssuedSession> {
     const account = await this.accounts.findByEmail(email);
-
     const valid = await verify(
       account?.record.passwordHash ?? (await this.dummyHash),
       password,
     );
-
-    if (
-      !account ||
-      !valid ||
-      (account.kind === 'school' &&
-        (!account.record.schoolId ||
-          !SCHOOL_USER_ROLES.includes(account.record.role)))
-    ) {
+    if (!valid || !isValidAccount(account)) {
       throw new UnauthorizedException('Email or password is incorrect');
     }
 
-    const user = toLoginUserDto(account);
+    const ttl =
+      account.kind === 'platform'
+        ? PLATFORM_SESSION_TTL_SECONDS
+        : SCHOOL_SESSION_TTL_SECONDS;
+    return this.issueSession(
+      account,
+      randomUUID(),
+      new Date(Date.now() + ttl * 1000),
+    );
+  }
 
-    const accessToken = await this.jwt.signAsync({
-      sub: user.id,
-      role: user.role,
-      ...('schoolId' in user ? { schoolId: user.schoolId } : {}),
+  async refresh(token?: string): Promise<IssuedSession> {
+    if (!token) throw new UnauthorizedException(INVALID_SESSION);
+    const tokenHash = this.tokens.hashRefreshToken(token);
+    const result = await this.refreshTokens.transaction(async (session) => {
+      const claimed = await this.refreshTokens.claim(tokenHash, session);
+      if (!claimed) {
+        // A replay of a spent token invalidates its successors too.
+        await this.refreshTokens.revokeByHash(tokenHash, session);
+        return null;
+      }
+
+      const account = await this.accounts.findForRefresh(claimed, session);
+      if (!isValidAccount(account)) {
+        await this.refreshTokens.revokeFamily(claimed.familyId, session);
+        return null;
+      }
+
+      return this.issueSession(
+        account,
+        claimed.familyId,
+        claimed.expiresAt,
+        session,
+      );
     });
 
-    return { accessToken, expiresIn: ACCESS_TOKEN_TTL_SECONDS, user };
+    // Throw only after commit so a rejected refresh preserves the revocation.
+    if (!result) throw new UnauthorizedException(INVALID_SESSION);
+
+    return result;
+  }
+
+  async logout(token?: string): Promise<void> {
+    if (!token) return;
+
+    const tokenHash = this.tokens.hashRefreshToken(token);
+
+    await this.refreshTokens.transaction((session) =>
+      this.refreshTokens.revokeByHash(tokenHash, session),
+    );
+  }
+
+  private async issueSession(
+    account: LoginAccount,
+    familyId: string,
+    expiresAt: Date,
+    session?: ClientSession,
+  ): Promise<IssuedSession> {
+    const user = toLoginUserDto(account);
+
+    const refreshToken = this.tokens.createRefreshToken();
+    const accessToken = await this.tokens.createAccessToken(user, familyId);
+
+    await this.refreshTokens.create(
+      {
+        userId: account.record._id,
+        schoolId:
+          account.kind === 'school' ? account.record.schoolId : undefined,
+        role: user.role,
+        familyId,
+        tokenHash: this.tokens.hashRefreshToken(refreshToken),
+        expiresAt,
+      },
+      session,
+    );
+
+    return {
+      session: toLoginResponseDto(user, accessToken),
+      refreshToken,
+      expiresAt,
+    };
   }
 }

@@ -2,25 +2,74 @@ import {
   Body,
   Controller,
   Header,
+  Headers,
   HttpCode,
   HttpStatus,
   Post,
+  Res,
+  UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
 import { ThrottlerGuard } from '@nestjs/throttler';
+import type { Response } from 'express';
 import { AuthService } from './auth.service.js';
+import { SessionCookiesService } from './services/session-cookies.service.js';
 import { LoginDto } from './dto/login.dto.js';
 import type { LoginResponseDto } from './dto/login-response.dto.js';
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly cookies: SessionCookiesService,
+  ) {}
 
   @Post('admin/login')
   @HttpCode(HttpStatus.OK)
   @Header('Cache-Control', 'no-store')
   @UseGuards(ThrottlerGuard)
-  login(@Body() body: LoginDto): Promise<LoginResponseDto> {
-    return this.auth.login(body);
+  async login(
+    @Body() body: LoginDto,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<LoginResponseDto> {
+    const issued = await this.auth.login(body);
+
+    this.cookies.setSession(response, issued);
+
+    return issued.session;
+  }
+
+  @Post('refresh')
+  @HttpCode(HttpStatus.OK)
+  @Header('Cache-Control', 'no-store')
+  async refresh(
+    @Headers('cookie') cookieHeader: string | undefined,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<LoginResponseDto> {
+    try {
+      const issued = await this.auth.refresh(
+        this.cookies.readRefreshToken(cookieHeader),
+      );
+
+      this.cookies.setSession(response, issued);
+
+      return issued.session;
+    } catch (error) {
+      if (error instanceof UnauthorizedException) {
+        this.cookies.clearSession(response);
+      }
+      throw error;
+    }
+  }
+
+  @Post('logout')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async logout(
+    @Headers('cookie') cookieHeader: string | undefined,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<void> {
+    await this.auth.logout(this.cookies.readRefreshToken(cookieHeader));
+
+    this.cookies.clearSession(response);
   }
 }

@@ -1,6 +1,9 @@
 import type { LoginResponseDto } from '../dto/login-response.dto.js';
 import type { LoginAccount } from '../repository/auth.repository.js';
-import { PLATFORM_ADMIN_ROLE } from '../auth.constants.js';
+import {
+  ACCESS_TOKEN_TTL_SECONDS,
+  PLATFORM_ADMIN_ROLE,
+} from '../auth.constants.js';
 
 export function toLoginUserDto(
   account: LoginAccount,
@@ -20,4 +23,11 @@ export function toLoginUserDto(
     role: account.record.role,
     schoolId: account.record.schoolId.toHexString(),
   };
+}
+
+export function toLoginResponseDto(
+  user: LoginResponseDto['user'],
+  accessToken: string,
+): LoginResponseDto {
+  return { accessToken, expiresIn: ACCESS_TOKEN_TTL_SECONDS, user };
 }
