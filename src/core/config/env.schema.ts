@@ -36,6 +36,13 @@ export const envSchema = z.object({
     .regex(/^mongodb(?:\+srv)?:\/\/\S+$/, 'Expected a MongoDB connection URI'),
 
   MONGODB_DATABASE: z.string().regex(/^[\w-]{1,63}$/),
+
+  PLATFORM_JWT_SECRET: z
+    .string()
+    .refine(
+      (secret) => Buffer.byteLength(secret.trim()) >= 32,
+      'Expected a JWT secret of at least 32 bytes',
+    ),
 });
 
 export type AppEnv = z.output<typeof envSchema>;

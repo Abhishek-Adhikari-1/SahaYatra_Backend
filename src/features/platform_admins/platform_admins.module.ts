@@ -19,5 +19,6 @@ import { PlatformAdminsService } from './platform_admins.service.js';
   ],
   controllers: [PlatformAdminsController],
   providers: [PlatformAdminsService],
+  exports: [MongooseModule],
 })
 export class PlatformAdminsModule {}

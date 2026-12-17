@@ -17,6 +17,6 @@ import { UsersService } from './users.service.js';
   ],
   controllers: [UsersController],
   providers: [UsersRepository, UsersService],
-  exports: [UsersService],
+  exports: [UsersService, MongooseModule],
 })
 export class UsersModule {}
