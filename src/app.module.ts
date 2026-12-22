@@ -1,3 +1,4 @@
+import { BusesModule } from './features/buses/buses.module.js';
 import { AuthenticationModule } from '@nestjs/authentication';
 import { AuthorizationModule } from '@nestjs/authorization';
 import { Module } from '@nestjs/common';
@@ -16,6 +17,7 @@ import { AuthModule } from './features/auth/auth.module.js';
     AuthorizationModule.forRoot(),
     MongoModule,
     HealthModule,
+    BusesModule,
     UsersModule,
     PlatformAdminsModule,
     SchoolsModule,
