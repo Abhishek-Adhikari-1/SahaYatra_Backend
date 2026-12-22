@@ -20,7 +20,16 @@ export class Bus {
   @Prop({ type: Number, required: true, min: 1, max: 100 }) capacity: number;
   @Prop({ type: String, enum: BUS_STATUSES, required: true, default: 'active' })
   status: BusStatus;
+  @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'Device', default: null })
+  deviceId: Types.ObjectId | null;
 }
 export const BUS_MODEL = Bus.name;
 export const busSchema = SchemaFactory.createForClass(Bus);
+busSchema.index(
+  { deviceId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { deviceId: { $type: 'objectId' } },
+  },
+);
 busSchema.index({ schoolId: 1, plateNumber: 1 }, { unique: true });

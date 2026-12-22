@@ -1,3 +1,5 @@
+import type { Bus } from './entities/buses.entity.js';
+import type { SetBusDeviceDto } from './dto/set-bus-device.dto.js';
 import { Injectable } from '@nestjs/common';
 import { requirePatch, requireRecord } from '../../core/validation/records.js';
 import type { CreateBusDto } from './dto/create-bus.dto.js';
@@ -18,13 +20,15 @@ export class BusesService {
     query: ListBusesDto,
   ): Promise<PageDto<BusResponseDto>> {
     const page = await this.buses.list(actor.schoolId, query);
-    return { ...page, items: page.items.map(toBusResponseDto) };
+    return { ...page, items: await this.withDevices(actor, page.items) };
   }
 
   async findOne(actor: SchoolActor, id: string): Promise<BusResponseDto> {
-    return toBusResponseDto(
-      requireRecord(await this.buses.findById(actor.schoolId, id), 'Bus'),
+    const bus = requireRecord(
+      await this.buses.findById(actor.schoolId, id),
+      'Bus',
     );
+    return (await this.withDevices(actor, [bus]))[0];
   }
 
   async create(
@@ -40,12 +44,37 @@ export class BusesService {
     body: UpdateBusDto,
   ): Promise<BusResponseDto> {
     requirePatch(body);
-    return toBusResponseDto(
-      requireRecord(await this.buses.update(actor.schoolId, id, body), 'Bus'),
+    const bus = requireRecord(
+      await this.buses.update(actor.schoolId, id, body),
+      'Bus',
     );
+    return (await this.withDevices(actor, [bus]))[0];
   }
 
   async remove(actor: SchoolActor, id: string): Promise<void> {
     requireRecord(await this.buses.remove(actor.schoolId, id), 'Bus');
+  }
+  async setDevice(
+    actor: SchoolActor,
+    id: string,
+    body: SetBusDeviceDto,
+  ): Promise<BusResponseDto> {
+    const bus = requireRecord(
+      await this.buses.setDevice(actor.schoolId, id, body),
+      'Bus',
+    );
+    return (await this.withDevices(actor, [bus]))[0];
+  }
+  private async withDevices(actor: SchoolActor, buses: Bus[]) {
+    const devices = await this.buses.devicesFor(actor.schoolId, buses);
+    const byId = new Map(
+      devices.map((device) => [device._id.toHexString(), device]),
+    );
+    return buses.map((bus) =>
+      toBusResponseDto(
+        bus,
+        bus.deviceId ? byId.get(bus.deviceId.toHexString()) : undefined,
+      ),
+    );
   }
 }

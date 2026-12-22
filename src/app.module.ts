@@ -1,3 +1,4 @@
+import { DevicesModule } from './features/devices/devices.module.js';
 import { BusesModule } from './features/buses/buses.module.js';
 import { AuthenticationModule } from '@nestjs/authentication';
 import { AuthorizationModule } from '@nestjs/authorization';
@@ -21,6 +22,7 @@ import { AuthModule } from './features/auth/auth.module.js';
     UsersModule,
     PlatformAdminsModule,
     SchoolsModule,
+    DevicesModule,
     AuthModule,
   ],
 })

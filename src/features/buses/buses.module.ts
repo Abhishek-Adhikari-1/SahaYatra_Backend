@@ -1,3 +1,7 @@
+import {
+  DEVICE_MODEL,
+  deviceSchema,
+} from '../devices/entities/devices.entity.js';
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { BusesController } from './buses.controller.js';
@@ -9,6 +13,7 @@ import { BusesPolicy } from './policies/buses.policy.js';
 @Module({
   imports: [
     MongooseModule.forFeature([
+      { name: DEVICE_MODEL, schema: deviceSchema, waitForModelInit: true },
       { name: BUS_MODEL, schema: busSchema, waitForModelInit: true },
     ]),
   ],

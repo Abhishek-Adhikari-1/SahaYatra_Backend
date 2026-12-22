@@ -3,6 +3,10 @@ import type { AuthenticatedUser } from '@nestjs/authentication';
 export type SchoolActor = Extract<AuthenticatedUser, { schoolId: string }>;
 
 export type Permission =
+  | 'devices:create'
+  | 'devices:read'
+  | 'devices:update'
+  | 'devices:delete'
   | 'buses:create'
   | 'buses:read'
   | 'buses:update'
@@ -19,6 +23,10 @@ const rolePermissions: Record<
 > = {
   platform_admin: ['platform-admins:create', 'schools:create'],
   super_admin: [
+    'devices:create',
+    'devices:read',
+    'devices:update',
+    'devices:delete',
     'buses:create',
     'buses:read',
     'buses:update',
@@ -28,6 +36,10 @@ const rolePermissions: Record<
     'users:update',
   ],
   admin: [
+    'devices:create',
+    'devices:read',
+    'devices:update',
+    'devices:delete',
     'buses:create',
     'buses:read',
     'buses:update',
@@ -35,7 +47,7 @@ const rolePermissions: Record<
     'users:read',
     'users:update',
   ],
-  viewer: ['buses:read', 'users:read', 'users:update'],
+  viewer: ['devices:read', 'buses:read', 'users:read', 'users:update'],
 };
 
 export function hasPermission(

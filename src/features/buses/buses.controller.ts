@@ -1,3 +1,4 @@
+import { SetBusDeviceDto } from './dto/set-bus-device.dto.js';
 import { CurrentUser } from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
 import {
@@ -8,6 +9,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  Put,
   Patch,
   Post,
   Query,
@@ -71,5 +73,14 @@ export class BusesController {
     @Param() { id }: BusIdDto,
   ): Promise<void> {
     return this.busesService.remove(actor, id);
+  }
+  @Put(':id/device')
+  @Can(BusesPolicy, 'update')
+  setDevice(
+    @CurrentUser() actor: SchoolActor,
+    @Param() { id }: BusIdDto,
+    @Body() body: SetBusDeviceDto,
+  ): Promise<BusResponseDto> {
+    return this.busesService.setDevice(actor, id, body);
   }
 }
