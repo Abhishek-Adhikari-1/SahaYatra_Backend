@@ -5,6 +5,7 @@ import {
   type FieldRule,
 } from '../../../core/authorization/field-policy.js';
 import { hasPermission } from '../../../core/authorization/permissions.js';
+import type { User } from '../entities/users.entity.js';
 import type { CreateUserDto } from '../dto/create-user.dto.js';
 import type { UpdateUserDto } from '../dto/update-user.dto.js';
 import { SCHOOL_MEMBER_ROLES, SCHOOL_USER_ROLES } from '../user-roles.js';
@@ -27,6 +28,25 @@ export class UsersPolicy {
 
   update(actor: AuthenticatedUser | null) {
     return hasPermission(actor, 'users:update');
+  }
+
+  updateProfile(
+    actor: AuthenticatedUser,
+    target: Pick<User, '_id' | 'schoolId' | 'role'>,
+  ) {
+    if (
+      !this.update(actor) ||
+      !('schoolId' in actor) ||
+      actor.schoolId !== target.schoolId.toHexString()
+    )
+      return false;
+
+    if (actor.id === target._id.toHexString())
+      return actor.role === target.role;
+    if (actor.role === 'super_admin') {
+      return target.role === 'admin' || target.role === 'viewer';
+    }
+    return actor.role === 'admin' && target.role === 'viewer';
   }
 
   create(actor: AuthenticatedUser | null) {

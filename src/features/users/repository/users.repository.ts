@@ -72,11 +72,12 @@ export class UsersRepository {
   update(
     schoolId: string,
     id: string,
+    expectedRole: User['role'],
     patch: UpdateUserDto,
   ): Promise<User | null | 'email-in-use'> {
     return this.users
       .findOneAndUpdate(
-        { schoolId, _id: id },
+        { schoolId, _id: id, role: expectedRole },
         { $set: patch },
         { returnDocument: 'after', runValidators: true },
       )

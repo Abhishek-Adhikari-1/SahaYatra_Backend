@@ -66,6 +66,12 @@ export class UsersService {
     }
 
     const current = await this.findInSchool(actor.schoolId, id);
+    await this.authorization.authorize(
+      UsersPolicy,
+      'updateProfile',
+      actor,
+      current,
+    );
     userFields.assertWritable(actor, current._id.toHexString(), patch);
 
     if (patch.role !== undefined && current.role === SCHOOL_SUPER_ADMIN_ROLE) {
@@ -77,9 +83,17 @@ export class UsersService {
       await this.ensureEmailAvailable(patch.email);
     }
 
-    const user = await this.users.update(actor.schoolId, id, patch);
+    const user = await this.users.update(
+      actor.schoolId,
+      id,
+      current.role,
+      patch,
+    );
     if (user === 'email-in-use') throw new ConflictException(EMAIL_IN_USE);
-    if (!user) throw new NotFoundException('User not found');
+    if (!user)
+      throw new ConflictException(
+        'User changed or was removed. Reload the profile and try again.',
+      );
 
     return toUserProfileResponseDto(actor, user);
   }
