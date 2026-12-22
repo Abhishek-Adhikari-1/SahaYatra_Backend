@@ -1,3 +1,7 @@
+import {
+  STUDENT_MODEL,
+  studentSchema,
+} from '../students/entities/students.entity.js';
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { ParentsController } from './parents.controller.js';
@@ -9,6 +13,7 @@ import { ParentsPolicy } from './policies/parents.policy.js';
 @Module({
   imports: [
     MongooseModule.forFeature([
+      { name: STUDENT_MODEL, schema: studentSchema, waitForModelInit: true },
       { name: PARENT_MODEL, schema: parentSchema, waitForModelInit: true },
     ]),
   ],

@@ -3,6 +3,10 @@ import type { AuthenticatedUser } from '@nestjs/authentication';
 export type SchoolActor = Extract<AuthenticatedUser, { schoolId: string }>;
 
 export type Permission =
+  | 'students:create'
+  | 'students:read'
+  | 'students:update'
+  | 'students:delete'
   | 'parents:create'
   | 'parents:read'
   | 'parents:update'
@@ -21,44 +25,37 @@ export type Permission =
   | 'users:read'
   | 'users:update';
 
+const schoolManagement = [
+  'students:create',
+  'students:read',
+  'students:update',
+  'students:delete',
+  'parents:create',
+  'parents:read',
+  'parents:update',
+  'parents:delete',
+  'devices:create',
+  'devices:read',
+  'devices:update',
+  'devices:delete',
+  'buses:create',
+  'buses:read',
+  'buses:update',
+  'buses:delete',
+] as const satisfies readonly Permission[];
+
 const rolePermissions: Record<
   AuthenticatedUser['role'],
   readonly Permission[]
 > = {
   platform_admin: ['platform-admins:create', 'schools:create'],
   super_admin: [
-    'parents:create',
-    'parents:read',
-    'parents:update',
-    'parents:delete',
-    'devices:create',
-    'devices:read',
-    'devices:update',
-    'devices:delete',
-    'buses:create',
-    'buses:read',
-    'buses:update',
-    'buses:delete',
+    ...schoolManagement,
     'users:create',
     'users:read',
     'users:update',
   ],
-  admin: [
-    'parents:create',
-    'parents:read',
-    'parents:update',
-    'parents:delete',
-    'devices:create',
-    'devices:read',
-    'devices:update',
-    'devices:delete',
-    'buses:create',
-    'buses:read',
-    'buses:update',
-    'buses:delete',
-    'users:read',
-    'users:update',
-  ],
+  admin: [...schoolManagement, 'users:read', 'users:update'],
   viewer: ['devices:read', 'buses:read', 'users:read', 'users:update'],
 };
 

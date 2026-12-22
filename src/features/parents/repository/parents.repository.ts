@@ -1,4 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import {
+  STUDENT_MODEL,
+  type Student,
+} from '../../students/entities/students.entity.js';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { Model } from 'mongoose';
 import {
@@ -14,6 +18,7 @@ import { PARENT_MODEL, type Parent } from '../entities/parents.entity.js';
 @Injectable()
 export class ParentsRepository {
   constructor(
+    @InjectModel(STUDENT_MODEL) private readonly students: Model<Student>,
     @InjectModel(PARENT_MODEL) private readonly parents: Model<Parent>,
   ) {}
 
@@ -58,6 +63,29 @@ export class ParentsRepository {
   }
 
   remove(schoolId: string, id: string) {
-    return this.parents.findOneAndDelete({ schoolId, _id: id }).exec();
+    return this.parents.db.transaction(async (session) => {
+      const parent = await this.parents.findOneAndDelete(
+        { schoolId, _id: id },
+        { session },
+      );
+      if (
+        parent &&
+        (await this.students
+          .exists({ schoolId, parentIds: id })
+          .session(session))
+      ) {
+        throw new ConflictException(
+          'Remove this parent from linked students first',
+        );
+      }
+      return parent;
+    });
+  }
+
+  childrenFor(schoolId: string, parents: Parent[]) {
+    return this.students
+      .find({ schoolId, parentIds: { $in: parents.map((p) => p._id) } })
+      .select('name class section parentIds')
+      .exec();
   }
 }
