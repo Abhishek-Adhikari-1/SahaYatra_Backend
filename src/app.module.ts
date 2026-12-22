@@ -1,3 +1,4 @@
+import { ParentsModule } from './features/parents/parents.module.js';
 import { DevicesModule } from './features/devices/devices.module.js';
 import { BusesModule } from './features/buses/buses.module.js';
 import { AuthenticationModule } from '@nestjs/authentication';
@@ -23,6 +24,7 @@ import { AuthModule } from './features/auth/auth.module.js';
     PlatformAdminsModule,
     SchoolsModule,
     DevicesModule,
+    ParentsModule,
     AuthModule,
   ],
 })
