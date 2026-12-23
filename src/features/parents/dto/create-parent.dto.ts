@@ -1,7 +1,11 @@
 import { Type } from 'class-transformer';
 import { IsBoolean, IsIn, IsObject, ValidateNested } from 'class-validator';
 import { OptionalField } from '../../../core/dto/list.dto.js';
-import { NameField, PhoneField } from '../../../core/validation/fields.js';
+import {
+  NameField,
+  PhoneField,
+  TransformBoolean,
+} from '../../../core/validation/fields.js';
 import {
   LANGUAGES,
   PARENT_RELATIONS,
@@ -15,7 +19,10 @@ export class CreateParentDto {
   @PhoneField() phone: string;
   @OptionalField() @IsIn(PARENT_RELATIONS) relation?: ParentRelation;
   @OptionalField() @IsIn(LANGUAGES) language?: Language;
-  @OptionalField() @IsBoolean() appAccess?: boolean;
+  @OptionalField()
+  @TransformBoolean()
+  @IsBoolean()
+  appAccess?: boolean;
   @OptionalField()
   @IsObject()
   @ValidateNested()

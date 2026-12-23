@@ -2,10 +2,30 @@ import { applyDecorators } from '@nestjs/common';
 import { Transform } from 'class-transformer';
 import { IsString, Matches, MaxLength, ValidateBy } from 'class-validator';
 
-export function TransformString(transform: (value: string) => string | number) {
+export function TransformString(
+  transform: (value: string) => string | number | boolean | null,
+) {
   return Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? transform(value) : value,
   );
+}
+
+export function TransformInteger() {
+  return TransformString((value) =>
+    /^\d+$/.test(value) ? Number(value) : value,
+  );
+}
+
+export function TransformBoolean() {
+  return TransformString((value) => {
+    if (value === 'true') return true;
+    if (value === 'false') return false;
+    return value;
+  });
+}
+
+export function TransformNull() {
+  return TransformString((value) => (value === 'null' ? null : value));
 }
 
 // Count Unicode code points, including variation selectors, as before.

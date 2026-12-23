@@ -3,6 +3,7 @@ import { OptionalField } from '../../../core/dto/list.dto.js';
 import {
   CodePointLength,
   PhoneField,
+  TransformNull,
   TransformString,
 } from '../../../core/validation/fields.js';
 import { DEVICE_PROTOCOLS, type DeviceProtocol } from '../devices.constants.js';
@@ -20,6 +21,7 @@ export class CreateDeviceDto {
   @IsIn(DEVICE_PROTOCOLS)
   protocol?: DeviceProtocol;
 
+  @TransformNull()
   @ValidateIf((_, value: unknown) => value != null)
   @PhoneField()
   simNumber?: string | null;

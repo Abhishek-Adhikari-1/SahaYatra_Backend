@@ -1,21 +1,21 @@
 import { IsInt, Max, Min, ValidateIf } from 'class-validator';
-import { CodePointLength, TransformString } from '../validation/fields.js';
+import {
+  CodePointLength,
+  TransformInteger,
+  TransformString,
+} from '../validation/fields.js';
 
 export const OptionalField = () =>
   ValidateIf((_, value: unknown) => value !== undefined);
 
-function decimal(value: string) {
-  return /^\d+$/.test(value) ? Number(value) : value;
-}
-
 export class ListDto {
-  @TransformString(decimal)
+  @TransformInteger()
   @IsInt()
   @Min(1)
   @Max(2147483647)
   page = 1;
 
-  @TransformString(decimal)
+  @TransformInteger()
   @IsInt()
   @Min(1)
   @Max(100)

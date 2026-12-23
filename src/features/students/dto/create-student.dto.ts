@@ -11,6 +11,7 @@ import {
 import {
   CodePointLength,
   NameField,
+  TransformNull,
   TransformString,
 } from '../../../core/validation/fields.js';
 import { OptionalField } from '../../../core/dto/list.dto.js';
@@ -23,11 +24,13 @@ export class CreateStudentDto {
   @CodePointLength(1, 20)
   class: string;
 
+  @TransformNull()
   @ValidateIf((_, value: unknown) => value != null)
   @TransformString((value) => value.trim())
   @CodePointLength(1, 10)
   section?: string | null;
 
+  @TransformNull()
   @ValidateIf((_, value: unknown) => value != null)
   @TransformString((value) => value.trim())
   @CodePointLength(1, 20)
