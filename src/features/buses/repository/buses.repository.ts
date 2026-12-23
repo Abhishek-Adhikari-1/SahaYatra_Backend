@@ -2,6 +2,10 @@ import {
   DEVICE_MODEL,
   type Device,
 } from '../../devices/entities/devices.entity.js';
+import {
+  DRIVER_MODEL,
+  type Driver,
+} from '../../drivers/entities/drivers.entity.js';
 import type { SetBusDeviceDto } from '../dto/set-bus-device.dto.js';
 import {
   ConflictException,
@@ -23,6 +27,7 @@ import { BUS_MODEL, type Bus } from '../entities/buses.entity.js';
 @Injectable()
 export class BusesRepository {
   constructor(
+    @InjectModel(DRIVER_MODEL) private readonly drivers: Model<Driver>,
     @InjectModel(DEVICE_MODEL) private readonly devices: Model<Device>,
     @InjectModel(BUS_MODEL) private readonly buses: Model<Bus>,
   ) {}
@@ -63,7 +68,19 @@ export class BusesRepository {
   }
 
   remove(schoolId: string, id: string) {
-    return this.buses.findOneAndDelete({ schoolId, _id: id }).exec();
+    return this.buses.db.transaction(async (session) => {
+      const bus = await this.buses.findOneAndDelete(
+        { schoolId, _id: id },
+        { session },
+      );
+      if (bus)
+        await this.drivers.updateMany(
+          { schoolId, defaultBusId: id },
+          { $set: { defaultBusId: null } },
+          { session },
+        );
+      return bus;
+    });
   }
   devicesFor(schoolId: string, buses: Bus[]) {
     const ids = buses.flatMap((bus) => (bus.deviceId ? [bus.deviceId] : []));

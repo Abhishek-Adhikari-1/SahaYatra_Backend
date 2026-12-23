@@ -22,6 +22,9 @@ export class Bus {
   status: BusStatus;
   @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'Device', default: null })
   deviceId: Types.ObjectId | null;
+
+  @Prop({ type: Number, default: 0 })
+  linkVersion: number;
 }
 export const BUS_MODEL = Bus.name;
 export const busSchema = SchemaFactory.createForClass(Bus);

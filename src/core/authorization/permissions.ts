@@ -3,6 +3,10 @@ import type { AuthenticatedUser } from '@nestjs/authentication';
 export type SchoolActor = Extract<AuthenticatedUser, { schoolId: string }>;
 
 export type Permission =
+  | 'drivers:create'
+  | 'drivers:read'
+  | 'drivers:update'
+  | 'drivers:delete'
   | 'students:create'
   | 'students:read'
   | 'students:update'
@@ -30,6 +34,10 @@ export type Permission =
 
 const schoolManagement = [
   'schools:read',
+  'drivers:create',
+  'drivers:read',
+  'drivers:update',
+  'drivers:delete',
   'students:create',
   'students:read',
   'students:update',
