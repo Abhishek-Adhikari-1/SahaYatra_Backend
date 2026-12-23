@@ -3,7 +3,12 @@ import { hash } from 'argon2';
 import { UsersService } from '../users/users.service.js';
 import type { CreateSchoolDto } from './dto/create-school.dto.js';
 import type { CreateSchoolResponseDto } from './dto/create-school-response.dto.js';
-import { toCreateSchoolResponseDto } from './mappers/schools.mapper.js';
+import { requirePatch, requireRecord } from '../../core/validation/records.js';
+import type { UpdateSchoolDto } from './dto/update-school.dto.js';
+import {
+  toCreateSchoolResponseDto,
+  toSchoolResponseDto,
+} from './mappers/schools.mapper.js';
 import { SchoolsRepository } from './repository/schools.repository.js';
 
 const NAME_IN_USE = 'A school with this name already exists';
@@ -41,5 +46,17 @@ export class SchoolsService {
 
       return toCreateSchoolResponseDto(school, firstAdmin);
     });
+  }
+
+  async findOne(id: string) {
+    return toSchoolResponseDto(
+      requireRecord(await this.schools.findById(id), 'School'),
+    );
+  }
+  async update(id: string, patch: UpdateSchoolDto) {
+    requirePatch(patch);
+    return toSchoolResponseDto(
+      requireRecord(await this.schools.update(id, patch), 'School'),
+    );
   }
 }

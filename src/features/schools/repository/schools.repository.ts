@@ -1,3 +1,5 @@
+import { duplicate } from '../../../core/infrastructure/mongo/queries.js';
+import type { UpdateSchoolDto } from '../dto/update-school.dto.js';
 import { Injectable } from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import {
@@ -46,5 +48,26 @@ export class SchoolsRepository {
 
       throw error;
     }
+  }
+
+  findById(id: string) {
+    return this.schools.findById(id).lean().exec();
+  }
+  update(id: string, { location, ...fields }: UpdateSchoolDto) {
+    const changes = {
+      ...fields,
+      ...(location && {
+        location: { type: 'Point', coordinates: [location.lng, location.lat] },
+      }),
+    };
+    return this.schools
+      .findByIdAndUpdate(
+        id,
+        { $set: changes },
+        { returnDocument: 'after', runValidators: true },
+      )
+      .lean()
+      .exec()
+      .catch(duplicate('A school with this name already exists'));
   }
 }

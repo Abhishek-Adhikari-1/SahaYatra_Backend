@@ -20,6 +20,8 @@ export type Permission =
   | 'buses:update'
   | 'buses:delete'
   | 'platform-admins:create'
+  | 'schools:read'
+  | 'schools:update'
   | 'schools:create'
   | 'users:manage'
   | 'users:create'
@@ -27,6 +29,7 @@ export type Permission =
   | 'users:update';
 
 const schoolManagement = [
+  'schools:read',
   'students:create',
   'students:read',
   'students:update',
@@ -52,13 +55,20 @@ const rolePermissions: Record<
   platform_admin: ['platform-admins:create', 'schools:create'],
   super_admin: [
     ...schoolManagement,
+    'schools:update',
     'users:manage',
     'users:create',
     'users:read',
     'users:update',
   ],
   admin: [...schoolManagement, 'users:read', 'users:update'],
-  viewer: ['devices:read', 'buses:read', 'users:read', 'users:update'],
+  viewer: [
+    'schools:read',
+    'devices:read',
+    'buses:read',
+    'users:read',
+    'users:update',
+  ],
 };
 
 export function hasPermission(

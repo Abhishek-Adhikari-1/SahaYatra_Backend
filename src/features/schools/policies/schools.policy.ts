@@ -7,4 +7,11 @@ export class SchoolsPolicy {
   create(actor: AuthenticatedUser | null) {
     return hasPermission(actor, 'schools:create');
   }
+
+  read(actor: AuthenticatedUser | null) {
+    return hasPermission(actor, 'schools:read');
+  }
+  update(actor: AuthenticatedUser | null) {
+    return hasPermission(actor, 'schools:update');
+  }
 }
