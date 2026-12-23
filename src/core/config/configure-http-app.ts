@@ -4,6 +4,7 @@ import { ConfigService } from '@nestjs/config';
 import type { AppEnv } from './env.schema.js';
 import { API_PREFIX } from './http.constants.js';
 import { TransformInterceptor } from '../interceptors/transform.interceptor.js';
+import { FormBodyInterceptor } from '../interceptors/form-body.interceptor.js';
 
 export function configureHttpApp(app: INestApplication): void {
   const config = app.get<ConfigService<AppEnv, true>>(ConfigService);
@@ -19,7 +20,10 @@ export function configureHttpApp(app: INestApplication): void {
       forbidUnknownValues: true,
     }),
   );
-  app.useGlobalInterceptors(new TransformInterceptor()); // transforms all responses to have a consistent shape after the controller handles them
+  app.useGlobalInterceptors(
+    new FormBodyInterceptor(),
+    new TransformInterceptor(),
+  );
 
   if (origins.length > 0) {
     app.enableCors({ origin: origins, credentials: true });
