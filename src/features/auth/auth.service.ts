@@ -1,5 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import type { ChangePasswordDto } from './dto/change-password.dto.js';
+import {
+  Injectable,
+  BadRequestException,
+  ForbiddenException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { hash, verify } from 'argon2';
 import type { ClientSession } from 'mongoose';
 import { SCHOOL_USER_ROLES } from '../users/user-roles.js';
@@ -45,6 +51,36 @@ export class AuthService {
     private readonly refreshTokens: RefreshTokensRepository,
     private readonly tokens: TokenService,
   ) {}
+
+  async changePassword(
+    actor: LoginResponseDto['user'],
+    { currentPassword, newPassword }: ChangePasswordDto,
+  ): Promise<void> {
+    if (!('schoolId' in actor))
+      throw new ForbiddenException('School accounts only');
+    const account = await this.accounts.findByEmail(actor.email);
+    const valid = await verify(
+      account?.record.passwordHash ?? (await this.dummyHash),
+      currentPassword,
+    );
+    if (
+      !valid ||
+      !isValidAccount(account) ||
+      account.kind !== 'school' ||
+      account.record._id.toHexString() !== actor.id
+    ) {
+      throw new ForbiddenException('Current password is incorrect');
+    }
+    if (currentPassword === newPassword)
+      throw new BadRequestException('Choose a different password');
+    const changed = await this.accounts.changePassword(
+      actor.id,
+      actor.schoolId,
+      account.record.passwordHash,
+      await hash(newPassword),
+    );
+    if (!changed) throw new UnauthorizedException(INVALID_SESSION);
+  }
 
   async login({ email, password }: LoginDto): Promise<IssuedSession> {
     const account = await this.accounts.findByEmail(email);

@@ -62,4 +62,22 @@ export class AuthRepository {
       .exec();
     return user ? { kind: 'school', record: user } : null;
   }
+
+  async changePassword(
+    id: string,
+    schoolId: string,
+    currentHash: string,
+    passwordHash: string,
+  ) {
+    const result = await this.users.updateOne(
+      {
+        _id: id,
+        schoolId,
+        passwordHash: currentHash,
+        status: { $ne: 'inactive' },
+      },
+      { $set: { passwordHash }, $inc: { sessionVersion: 1 } },
+    );
+    return result.modifiedCount === 1;
+  }
 }

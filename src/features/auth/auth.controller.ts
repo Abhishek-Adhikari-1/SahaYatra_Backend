@@ -12,6 +12,7 @@ import {
   Headers,
   HttpCode,
   HttpStatus,
+  Patch,
   Post,
   Res,
   UnauthorizedException,
@@ -19,6 +20,7 @@ import {
 } from '@nestjs/common';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import type { Response } from 'express';
+import { ChangePasswordDto } from './dto/change-password.dto.js';
 import { AuthService } from './auth.service.js';
 import { SessionCookiesService } from './services/session-cookies.service.js';
 import { LoginDto } from './dto/login.dto.js';
@@ -30,6 +32,19 @@ export class AuthController {
     private readonly auth: AuthService,
     private readonly cookies: SessionCookiesService,
   ) {}
+
+  @Patch('change-password')
+  @Can.Anyone()
+  @UseGuards(ThrottlerGuard)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async changePassword(
+    @CurrentUser() actor: AuthenticatedUser,
+    @Body() body: ChangePasswordDto,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<void> {
+    await this.auth.changePassword(actor, body);
+    this.cookies.clearSession(response);
+  }
 
   @Get('me')
   @Can.Anyone()
