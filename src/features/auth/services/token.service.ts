@@ -16,6 +16,7 @@ import type { LoginResponseDto } from '../dto/login-response.dto.js';
 
 export type AccessTokenClaims = {
   sub: string;
+  sessionVersion?: number;
   jti: string;
   iat: number;
   exp: number;
@@ -39,6 +40,11 @@ function hasValidClaims(
     return false;
   }
 
+  if (
+    payload.sessionVersion !== undefined &&
+    !Number.isSafeInteger(payload.sessionVersion)
+  )
+    return false;
   if (role === PLATFORM_ADMIN_ROLE) {
     return (
       schoolId === undefined && typeof fam === 'string' && isUUID(fam, '4')
@@ -66,9 +72,11 @@ export class TokenService {
   createAccessToken(
     user: LoginResponseDto['user'],
     familyId: string,
+    sessionVersion = 0,
   ): Promise<string> {
     return this.jwt.signAsync({
       sub: user.id,
+      sessionVersion,
       role: user.role,
       jti: randomUUID(),
       ...('schoolId' in user ? { schoolId: user.schoolId } : { fam: familyId }),

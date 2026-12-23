@@ -21,6 +21,7 @@ export type Permission =
   | 'buses:delete'
   | 'platform-admins:create'
   | 'schools:create'
+  | 'users:manage'
   | 'users:create'
   | 'users:read'
   | 'users:update';
@@ -51,6 +52,7 @@ const rolePermissions: Record<
   platform_admin: ['platform-admins:create', 'schools:create'],
   super_admin: [
     ...schoolManagement,
+    'users:manage',
     'users:create',
     'users:read',
     'users:update',

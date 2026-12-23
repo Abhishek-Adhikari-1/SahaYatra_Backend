@@ -9,3 +9,6 @@ export const SCHOOL_USER_ROLES = [
 export type SchoolUserRole = (typeof SCHOOL_USER_ROLES)[number];
 
 export type SchoolMemberRole = (typeof SCHOOL_MEMBER_ROLES)[number];
+
+export const USER_STATUSES = ['active', 'inactive'] as const;
+export type UserStatus = (typeof USER_STATUSES)[number];

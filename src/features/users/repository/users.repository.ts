@@ -1,3 +1,9 @@
+import {
+  contains,
+  paginate,
+} from '../../../core/infrastructure/mongo/queries.js';
+import type { ListUsersDto } from '../dto/list-users.dto.js';
+import { SCHOOL_MEMBER_ROLES, type UserStatus } from '../user-roles.js';
 import { Injectable } from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import {
@@ -84,5 +90,43 @@ export class UsersRepository {
       .lean()
       .exec()
       .catch(handleDuplicateEmail);
+  }
+
+  list(schoolId: string, query: ListUsersDto, canSearchContacts: boolean) {
+    const { role, q } = query;
+    const fields = canSearchContacts ? ['name', 'email', 'phone'] : ['name'];
+    return paginate(
+      this.users,
+      {
+        schoolId,
+        ...(role && { role }),
+        ...(q && { $or: fields.map((field) => ({ [field]: contains(q) })) }),
+      },
+      query,
+    );
+  }
+
+  setStatus(schoolId: string, id: string, status: UserStatus) {
+    return this.users
+      .findOneAndUpdate(
+        { schoolId, _id: id, role: { $in: SCHOOL_MEMBER_ROLES } },
+        {
+          $set: { status },
+          ...(status === 'inactive' && { $inc: { sessionVersion: 1 } }),
+        },
+        { returnDocument: 'after', runValidators: true },
+      )
+      .lean()
+      .exec();
+  }
+
+  remove(schoolId: string, id: string) {
+    return this.users
+      .findOneAndDelete({
+        schoolId,
+        _id: id,
+        role: { $in: SCHOOL_MEMBER_ROLES },
+      })
+      .exec();
   }
 }

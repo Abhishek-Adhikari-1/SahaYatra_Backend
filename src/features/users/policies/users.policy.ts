@@ -49,6 +49,10 @@ export class UsersPolicy {
     return actor.role === 'admin' && target.role === 'viewer';
   }
 
+  manage(actor: AuthenticatedUser | null) {
+    return hasPermission(actor, 'users:manage');
+  }
+
   create(actor: AuthenticatedUser | null) {
     return hasPermission(actor, 'users:create');
   }

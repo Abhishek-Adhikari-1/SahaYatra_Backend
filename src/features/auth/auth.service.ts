@@ -30,7 +30,8 @@ function isValidAccount(account: LoginAccount | null): account is LoginAccount {
   return (
     account !== null &&
     (account.kind === 'platform' ||
-      (!!account.record.schoolId &&
+      (account.record.status !== 'inactive' &&
+        !!account.record.schoolId &&
         SCHOOL_USER_ROLES.includes(account.record.role)))
   );
 }
@@ -73,7 +74,11 @@ export class AuthService {
       role: claims.role,
       schoolId: 'schoolId' in claims ? claims.schoolId : undefined,
     });
-    if (!isValidAccount(account)) {
+    if (
+      !isValidAccount(account) ||
+      (account.kind === 'school' &&
+        (claims.sessionVersion ?? 0) !== (account.record.sessionVersion ?? 0))
+    ) {
       throw new UnauthorizedException('Invalid or expired access token');
     }
 
@@ -92,7 +97,12 @@ export class AuthService {
       }
 
       const account = await this.accounts.findByIdentity(claimed, session);
-      if (!isValidAccount(account)) {
+      if (
+        !isValidAccount(account) ||
+        (account.kind === 'school' &&
+          (claimed.sessionVersion ?? 0) !==
+            (account.record.sessionVersion ?? 0))
+      ) {
         await this.refreshTokens.revokeFamily(claimed.familyId, session);
         return null;
       }
@@ -130,7 +140,13 @@ export class AuthService {
     const user = toLoginUserDto(account);
 
     const refreshToken = this.tokens.createRefreshToken();
-    const accessToken = await this.tokens.createAccessToken(user, familyId);
+    const sessionVersion =
+      account.kind === 'school' ? (account.record.sessionVersion ?? 0) : 0;
+    const accessToken = await this.tokens.createAccessToken(
+      user,
+      familyId,
+      sessionVersion,
+    );
 
     await this.refreshTokens.create(
       {
@@ -138,6 +154,7 @@ export class AuthService {
         schoolId:
           account.kind === 'school' ? account.record.schoolId : undefined,
         role: user.role,
+        sessionVersion,
         familyId,
         tokenHash: this.tokens.hashRefreshToken(refreshToken),
         expiresAt,

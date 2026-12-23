@@ -1,3 +1,6 @@
+import type { PageDto } from '../../core/dto/list.dto.js';
+import type { ListUsersDto } from './dto/list-users.dto.js';
+import type { UserStatus } from './user-roles.js';
 import { AuthorizationService } from '@nestjs/authorization';
 import {
   BadRequestException,
@@ -46,6 +49,42 @@ export class UsersService {
     const passwordHash = await hash(password);
 
     return this.save({ schoolId: id, name, email, phone, passwordHash }, role);
+  }
+
+  async list(
+    actor: SchoolActor,
+    query: ListUsersDto,
+  ): Promise<PageDto<UserProfileResponseDto>> {
+    const page = await this.users.list(
+      actor.schoolId,
+      query,
+      actor.role !== 'viewer',
+    );
+    return {
+      ...page,
+      items: page.items.map((user) => toUserProfileResponseDto(actor, user)),
+    };
+  }
+
+  async setStatus(actor: SchoolActor, id: string, status: UserStatus) {
+    await this.ensureMember(actor, id);
+    const user = await this.users.setStatus(actor.schoolId, id, status);
+    if (!user) throw new NotFoundException('Member not found');
+    return toUserProfileResponseDto(actor, user);
+  }
+
+  async remove(actor: SchoolActor, id: string) {
+    await this.ensureMember(actor, id);
+    if (!(await this.users.remove(actor.schoolId, id)))
+      throw new NotFoundException('Member not found');
+  }
+
+  private async ensureMember(actor: SchoolActor, id: string) {
+    const user = await this.findInSchool(actor.schoolId, id);
+    if (user.role === SCHOOL_SUPER_ADMIN_ROLE)
+      throw new ConflictException(
+        'The school super admin account is protected',
+      );
   }
 
   async findOne(

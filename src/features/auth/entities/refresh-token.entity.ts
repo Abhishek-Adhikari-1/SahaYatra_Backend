@@ -32,6 +32,9 @@ export class RefreshToken {
   @Prop({ type: String, required: true, index: true })
   familyId: string;
 
+  @Prop({ type: Number, default: 0 })
+  sessionVersion?: number;
+
   @Prop({ type: String, required: true, unique: true, select: false })
   tokenHash: string;
 

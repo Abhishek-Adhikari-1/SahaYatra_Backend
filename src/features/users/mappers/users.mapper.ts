@@ -9,6 +9,7 @@ function userMetadata(user: User) {
   return {
     id: user._id.toHexString(),
     schoolId: user.schoolId.toHexString(),
+    status: user.status ?? 'active',
     createdAt: user.createdAt.toISOString(),
     updatedAt: user.updatedAt.toISOString(),
   };
